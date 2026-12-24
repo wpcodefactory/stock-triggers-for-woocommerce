@@ -2,7 +2,7 @@
 /**
  * Stock Triggers for WooCommerce - General Section Settings
  *
- * @version 1.9.0
+ * @version 2.0.0
  * @since   1.0.0
  *
  * @author WPFactory
@@ -17,7 +17,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Settings_General' ) ) :
 	/**
 	 * Alg_WC_Stock_Triggers_Settings_General class.
 	 *
-	 * @version 1.9.0
+	 * @version 2.0.0
 	 * @since   1.0.0
 	 */
 	class Alg_WC_Stock_Triggers_Settings_General extends Alg_WC_Stock_Triggers_Settings_Section {
@@ -37,7 +37,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Settings_General' ) ) :
 		/**
 		 * Get settings.
 		 *
-		 * @version 1.9.0
+		 * @version 2.0.0
 		 * @since   1.0.0
 		 *
 		 * @todo (desc) `alg_wc_stock_triggers_require_product` and `alg_wc_stock_triggers_require_product_cat`: Better desc?
@@ -99,6 +99,8 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Settings_General' ) ) :
 				),
 			);
 
+			$pro_link = '<a href="https://wpfactory.com/item/stock-triggers-for-woocommerce/" target="_blank">Stock Triggers for WooCommerce Pro</a>';
+
 			$sections = (
 				! empty( alg_wc_stock_triggers()->core->sections ) ?
 				alg_wc_stock_triggers()->core->sections :
@@ -123,9 +125,13 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Settings_General' ) ) :
 						),
 						array(
 							'title'   => __( 'Triggers', 'stock-triggers-for-woocommerce' ),
-							'desc'    => apply_filters(
+							'desc'    => $data['help'] . apply_filters(
 								'alg_wc_stock_triggers_settings',
-								'If you need <strong>custom order statuses</strong> to be added to the triggers list, please get <a href="https://wpfactory.com/item/stock-triggers-for-woocommerce/" target="_blank">Stock Triggers for WooCommerce Pro</a> plugin version.'
+								' ' . sprintf(
+									/* Translators: %s: Plugin link. */
+									__( 'If you need <strong>custom order statuses</strong> to be added to the triggers list, please get %s plugin version.', 'stock-triggers-for-woocommerce' ),
+									$pro_link
+								)
 							),
 							'id'      => "alg_wc_stock_triggers[{$id}]",
 							'default' => $data['default'],
@@ -144,7 +150,11 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Settings_General' ) ) :
 								) .
 								apply_filters(
 									'alg_wc_stock_triggers_settings',
-									'<p>Please get <a href="https://wpfactory.com/item/stock-triggers-for-woocommerce/" target="_blank">Stock Triggers for WooCommerce Pro</a> plugin version to add custom triggers.</p>'
+									'<p>' . sprintf(
+										/* Translators: %s: Plugin link. */
+										__( 'Please get %s plugin version to add custom triggers.', 'stock-triggers-for-woocommerce' ),
+										$pro_link
+									) . '</p>'
 								)
 							),
 							'id'                => "alg_wc_stock_custom_triggers[{$id}]",
@@ -181,6 +191,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Settings_General' ) ) :
 							'desc_tip'          => (
 								__( 'Select products which have to be in the order for stock action to be triggered.', 'stock-triggers-for-woocommerce' ) . ' ' .
 								__( 'All products in the order must match the selection.', 'stock-triggers-for-woocommerce' ) . ' ' .
+								__( 'Works only when "Remove standard triggers" is enabled.', 'stock-triggers-for-woocommerce' ) . ' ' .
 								__( 'Ignored if empty.', 'stock-triggers-for-woocommerce' )
 							),
 							'id'                => "alg_wc_stock_triggers_require_product[{$id}]",
@@ -200,8 +211,9 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Settings_General' ) ) :
 						array(
 							'title'    => __( 'Require product categories', 'stock-triggers-for-woocommerce' ),
 							'desc_tip' => (
-								__( 'Select products which have to be in the order for stock action to be triggered.', 'stock-triggers-for-woocommerce' ) . ' ' .
+								__( 'Select product categories which have to be in the order for stock action to be triggered.', 'stock-triggers-for-woocommerce' ) . ' ' .
 								__( 'All products in the order must match the selection.', 'stock-triggers-for-woocommerce' ) . ' ' .
+								__( 'Works only when "Remove standard triggers" is enabled.', 'stock-triggers-for-woocommerce' ) . ' ' .
 								__( 'Ignored if empty.', 'stock-triggers-for-woocommerce' )
 							),
 							'id'       => "alg_wc_stock_triggers_require_product_cat[{$id}]",

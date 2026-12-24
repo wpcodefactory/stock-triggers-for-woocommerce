@@ -2,7 +2,7 @@
 /**
  * Stock Triggers for WooCommerce - Core Class
  *
- * @version 1.9.0
+ * @version 2.0.0
  * @since   1.0.0
  *
  * @author WPFactory
@@ -17,7 +17,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Core' ) ) :
 	/**
 	 * Alg_WC_Stock_Triggers_Core class.
 	 *
-	 * @version 1.9.0
+	 * @version 2.0.0
 	 * @since   1.0.0
 	 */
 	class Alg_WC_Stock_Triggers_Core {
@@ -57,7 +57,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Core' ) ) :
 		/**
 		 * Init.
 		 *
-		 * @version 1.8.0
+		 * @version 2.0.0
 		 * @since   1.0.0
 		 *
 		 * @todo (feature) Force reduce/increase, i.e., `wc_increase_stock_levels()`, `wc_reduce_stock_levels()` vs `wc_maybe_increase_stock_levels()`, `wc_maybe_reduce_stock_levels()`.
@@ -74,6 +74,9 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Core' ) ) :
 
 			// Process triggers.
 			$this->process_triggers();
+
+			// Payment retries.
+			require_once plugin_dir_path( __FILE__ ) . 'class-alg-wc-stock-triggers-checkout.php';
 
 			// Force order stock update.
 			$can_update_order_stock = get_option( 'alg_wc_stock_triggers_force_can_update_order_stock', array() );
@@ -117,7 +120,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Core' ) ) :
 		 *
 		 * It looks like `woocommerce_new_order` (and possibly `woocommerce_api_create_order`, `woocommerce_cli_create_order`, `kco_before_confirm_order`) actions can't be used (fired too early probably).
 		 *
-		 * @version 1.9.0
+		 * @version 2.0.0
 		 * @since   1.0.0
 		 *
 		 * @todo (dev) Rename `Increase Stock` to `Restore Stock`?
@@ -167,15 +170,26 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Core' ) ) :
 					'woocommerce_payment_complete'         => __( 'Payment complete', 'stock-triggers-for-woocommerce' ),
 					'woocommerce_checkout_order_processed' => __( 'Checkout order processed', 'stock-triggers-for-woocommerce' ),
 					'woocommerce_checkout_update_order_meta' => __( 'Checkout update order meta', 'stock-triggers-for-woocommerce' ),
+					'woocommerce_store_api_checkout_order_processed' => __( 'Checkout order processed (block checkout)', 'stock-triggers-for-woocommerce' ),
 				)
 			);
 			asort( $this->triggers );
+
+			// WooCommerce 11.0 and later also restores the stock of failed orders.
+			$increase_default = array(
+				'woocommerce_order_status_cancelled',
+				'woocommerce_order_status_pending',
+			);
+			if ( defined( 'WC_VERSION' ) && version_compare( WC_VERSION, '11.0.0', '>=' ) ) {
+				$increase_default[] = 'woocommerce_order_status_failed';
+			}
 
 			// Sections.
 			$this->sections = array(
 				'decrease' => array(
 					'desc'    => __( 'Decrease Stock', 'stock-triggers-for-woocommerce' ),
 					'tip'     => __( 'Stock will be decreased only once, on whichever trigger is called first.', 'stock-triggers-for-woocommerce' ),
+					'help'    => __( 'To decrease stock as soon as an order is placed, select "Checkout order processed", and "Checkout order processed (block checkout)" if your checkout page uses blocks. "Pending payment" does not run for new orders from the classic checkout.', 'stock-triggers-for-woocommerce' ),
 					'func'    => 'wc_maybe_reduce_stock_levels',
 					'default' => array(
 						'woocommerce_payment_complete',
@@ -191,11 +205,9 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Core' ) ) :
 						' ' .
 						__( 'Please note that only stock which was previously decreased can be increased.', 'stock-triggers-for-woocommerce' )
 					),
+					'help'    => '',
 					'func'    => 'wc_maybe_increase_stock_levels',
-					'default' => array(
-						'woocommerce_order_status_cancelled',
-						'woocommerce_order_status_pending',
-					),
+					'default' => $increase_default,
 				),
 			);
 		}
@@ -203,7 +215,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Core' ) ) :
 		/**
 		 * Process triggers.
 		 *
-		 * @version 1.9.0
+		 * @version 2.0.0
 		 * @since   1.0.0
 		 *
 		 * @todo (dev) `section_do_remove`: Maybe we need to remove `wc_reduce_stock_levels` and `wc_increase_stock_levels` functions as well (optionally at least)?
@@ -234,7 +246,11 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Core' ) ) :
 						'yes' === $section_do_remove[ $section_id ]
 					) {
 						// Removing actions.
-						$diff = array_diff( array_keys( $this->triggers ), $triggers );
+						$diff = (
+							$this->has_requirement( $section_id ) && 'strict' === get_option( 'alg_wc_stock_triggers_require_mode', '' ) ?
+							array_unique( array_merge( array_keys( $this->triggers ), $triggers ) ) :
+							array_diff( array_keys( $this->triggers ), $triggers )
+						);
 						foreach ( $diff as $trigger ) {
 							// WooCommerce.
 							$priority = has_filter( $trigger, $section_data['func'] );
@@ -251,6 +267,67 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Core' ) ) :
 					}
 				}
 			}
+		}
+
+		/**
+		 * Has requirement, i.e., are any required products or product categories set.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @param string $section_id Section ID.
+		 *
+		 * @return bool
+		 */
+		public function has_requirement( $section_id ) {
+			foreach ( array( 'alg_wc_stock_triggers_require_product', 'alg_wc_stock_triggers_require_product_cat' ) as $option ) {
+				$values = get_option( $option, array() );
+				if ( ! empty( $values[ $section_id ] ) ) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/**
+		 * Is requirement bypassed.
+		 *
+		 * Before v2.0.0, WooCommerce's own stock function was left on the selected standard triggers, so it also changed the stock of orders that did not match the requirement.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @return bool
+		 */
+		public function is_requirement_bypassed() {
+			$section_enabled   = get_option( 'alg_wc_stock_triggers_enabled', array() );
+			$section_do_remove = get_option( 'alg_wc_stock_triggers_do_remove', array() );
+			foreach ( array( 'decrease', 'increase' ) as $section_id ) {
+				if (
+					'yes' === ( $section_enabled[ $section_id ] ?? 'no' ) &&
+					'yes' === ( $section_do_remove[ $section_id ] ?? 'yes' ) &&
+					$this->has_requirement( $section_id )
+				) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/**
+		 * Get order ID.
+		 *
+		 * Some triggers pass the order object instead of the ID.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @param int|WC_Order $order Order ID or object.
+		 *
+		 * @return int
+		 */
+		public function get_order_id( $order ) {
+			return ( is_a( $order, 'WC_Order' ) ? $order->get_id() : $order );
 		}
 
 		/**
@@ -318,12 +395,13 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Core' ) ) :
 		/**
 		 * WC maybe reduce stock levels.
 		 *
-		 * @version 1.6.3
+		 * @version 2.0.0
 		 * @since   1.6.0
 		 *
 		 * @param int $order_id Order ID.
 		 */
 		public function wc_maybe_reduce_stock_levels( $order_id ) {
+			$order_id = $this->get_order_id( $order_id );
 			if ( $this->is_order_valid( $order_id, 'decrease' ) ) {
 				$func = apply_filters(
 					'alg_wc_stock_triggers_function_decrease',
@@ -337,12 +415,13 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Core' ) ) :
 		/**
 		 * WC maybe increase stock levels.
 		 *
-		 * @version 1.6.3
+		 * @version 2.0.0
 		 * @since   1.6.0
 		 *
 		 * @param int $order_id Order ID.
 		 */
 		public function wc_maybe_increase_stock_levels( $order_id ) {
+			$order_id = $this->get_order_id( $order_id );
 			if ( $this->is_order_valid( $order_id, 'increase' ) ) {
 				$func = apply_filters(
 					'alg_wc_stock_triggers_function_increase',

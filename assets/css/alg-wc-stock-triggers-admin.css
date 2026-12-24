@@ -1,0 +1,379 @@
+/**
+ * Stock Triggers for WooCommerce - Admin CSS
+ *
+ * Loaded on the plugin's settings tab only.
+ *
+ * @version 2.0.0
+ * @since   2.0.0
+ *
+ * @author WPFactory
+ */
+
+.alg-wc-st,
+.woocommerce #mainform > .submit {
+	--alg-wc-st-accent: var(--wp-admin-theme-color, #2271b1);
+	--alg-wc-st-line: #e0e0e0;
+	box-sizing: border-box;
+	max-width: 1000px;
+}
+
+.alg-wc-st {
+	clear: both;
+	padding-top: 12px;
+}
+
+/* The bar at the top: as wide as the page, right under the admin bar. */
+.alg-wc-st-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	column-gap: 14px;
+	padding: 14px 22px;
+	border-bottom: 1px solid #e0e0e0;
+	background: #fff;
+}
+
+/* No space under the tabs. */
+.alg-wc-st-header:has(.alg-wc-st-header__tabs) {
+	padding-bottom: 0;
+}
+
+.alg-wc-st-header img {
+	flex: none;
+	width: 40px;
+	height: 40px;
+}
+
+.alg-wc-st-header__name {
+	flex: 1;
+	min-width: 0;
+}
+
+.alg-wc-st-header__name h1 {
+	margin: 0;
+	padding: 0;
+	color: #1d2327;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.alg-wc-st-header__name span {
+	display: block;
+	color: #646970;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.alg-wc-st-header__links {
+	display: flex;
+	flex: none;
+	gap: 20px;
+}
+
+.alg-wc-st-header__links a {
+	text-decoration: none;
+}
+
+.alg-wc-st-header__links a:hover {
+	text-decoration: underline;
+}
+
+.alg-wc-st-header__tabs {
+	display: flex;
+	flex-basis: 100%;
+	flex-wrap: wrap;
+	column-gap: 22px;
+	min-width: 0;
+	margin-top: 8px;
+}
+
+.alg-wc-st-header__tabs a {
+	margin-bottom: -1px;
+	padding: 9px 0;
+	border-bottom: 3px solid transparent;
+	color: #50575e;
+	font-size: 13px;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.alg-wc-st-header__tabs a:hover {
+	color: var(--wp-admin-theme-color, #2271b1);
+}
+
+.alg-wc-st-header__tabs a.current {
+	border-color: var(--wp-admin-theme-color, #2271b1);
+	color: #1d2327;
+	font-weight: 600;
+}
+
+.update-nag ~ .alg-wc-st-header {
+	margin-top: 15px;
+}
+
+/* Cards. */
+.alg-wc-st-card {
+	margin: 0 0 20px;
+	border: 1px solid var(--alg-wc-st-line);
+	border-radius: 8px;
+	background: #fff;
+}
+
+.alg-wc-st-card > h2 {
+	margin: 0;
+	padding: 16px 24px;
+	font-size: 15px;
+	line-height: 1.4;
+}
+
+.alg-wc-st-card > h2 + div {
+	max-width: 760px;
+	margin-top: -10px;
+	padding: 0 24px 16px;
+	color: #50575e;
+}
+
+.alg-wc-st-card > h2 + div p {
+	margin: 0;
+}
+
+.woocommerce .alg-wc-st-card .form-table {
+	margin: 0;
+	border-top: 1px solid var(--alg-wc-st-line);
+}
+
+.woocommerce .alg-wc-st-card .form-table th {
+	box-sizing: border-box;
+	width: 244px;
+	padding: 18px 28px 18px 24px;
+	font-weight: 500;
+}
+
+.woocommerce .alg-wc-st-card .form-table td {
+	padding: 14px 24px 14px 0;
+}
+
+.rtl.woocommerce .alg-wc-st-card .form-table th,
+.rtl .woocommerce .alg-wc-st-card .form-table th {
+	padding: 18px 24px 18px 28px;
+}
+
+.rtl.woocommerce .alg-wc-st-card .form-table td,
+.rtl .woocommerce .alg-wc-st-card .form-table td {
+	padding: 14px 0 14px 24px;
+}
+
+.alg-wc-st-card .form-table tr + tr {
+	border-top: 1px solid #f0f0f0;
+}
+
+.woocommerce .alg-wc-st-card .form-table th label {
+	display: inline;
+}
+
+.alg-wc-st-card .form-table p.description {
+	margin: 6px 0 0;
+	font-size: 13px;
+}
+
+.woocommerce .alg-wc-st-card .form-table textarea,
+.woocommerce .alg-wc-st-card .form-table .select2-container {
+	width: 100% !important;
+	max-width: 460px;
+}
+
+/* Yes or no. It is a normal checkbox. */
+.woocommerce .alg-wc-st .form-table input[type="checkbox"] {
+	position: relative;
+	box-sizing: border-box;
+	width: 36px;
+	min-width: 36px;
+	height: 20px;
+	margin: 0;
+	margin-inline-end: 8px;
+	border: 1px solid #757575;
+	border-radius: 10px;
+	background: #fff;
+	box-shadow: none;
+	vertical-align: middle;
+	transition: background-color 0.15s, border-color 0.15s;
+}
+
+.woocommerce .alg-wc-st .form-table input[type="checkbox"]::before {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	float: none;
+	width: 12px;
+	height: 12px;
+	margin: 0;
+	border-radius: 50%;
+	background: #757575;
+	transition: transform 0.15s;
+}
+
+.woocommerce .alg-wc-st .form-table input[type="checkbox"]:checked {
+	border-color: var(--alg-wc-st-accent);
+	background: var(--alg-wc-st-accent);
+}
+
+.woocommerce .alg-wc-st .form-table input[type="checkbox"]:checked::before {
+	background: #fff;
+	transform: translateX(16px);
+}
+
+.rtl .alg-wc-st .form-table input[type="checkbox"]::before {
+	right: 3px;
+	left: auto;
+}
+
+.rtl .alg-wc-st .form-table input[type="checkbox"]:checked::before {
+	transform: translateX(-16px);
+}
+
+.woocommerce .alg-wc-st .form-table input[type="checkbox"]:focus-visible {
+	outline: 2px solid var(--alg-wc-st-accent);
+	outline-offset: 2px;
+}
+
+/* The Save button stays in view. */
+.woocommerce #mainform > .submit {
+	position: sticky;
+	z-index: 10;
+	bottom: 0;
+	margin: 0;
+	padding: 12px 0;
+	background: #f0f0f1;
+	box-shadow: 0 -1px 0 var(--alg-wc-st-line);
+}
+
+/* Options that are only in Pro. */
+.alg-wc-st .alg-wc-st-pro-badge {
+	display: inline-block;
+	margin-inline-start: 4px;
+	padding: 0 8px;
+	border-radius: 10px;
+	background: var(--alg-wc-st-accent);
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 18px;
+	text-decoration: none;
+	vertical-align: 1px;
+}
+
+.alg-wc-st textarea[readonly] {
+	background: #f6f7f7;
+}
+
+/* A box next to the settings. */
+.alg-wc-st.has-pro-box {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 280px;
+	gap: 20px;
+	align-items: start;
+	max-width: 1300px;
+}
+
+.alg-wc-st.has-pro-box > .alg-wc-st-fields {
+	grid-row: 1;
+	grid-column: 1;
+	min-width: 0;
+}
+
+.alg-wc-st-pro-box {
+	position: sticky;
+	top: 52px;
+	grid-row: 1;
+	grid-column: 2;
+	padding: 20px 24px 24px;
+	border-top: 4px solid var(--alg-wc-st-accent);
+}
+
+.alg-wc-st-pro-box > h2 {
+	margin: 0 0 12px;
+	padding: 0;
+	font-size: 16px;
+}
+
+.alg-wc-st-pro-box ul {
+	margin: 0 0 16px;
+}
+
+.alg-wc-st-pro-box li {
+	position: relative;
+	margin: 0 0 10px;
+	padding-inline-start: 24px;
+	line-height: 1.45;
+}
+
+.alg-wc-st-pro-box li::before {
+	content: "\f147";
+	position: absolute;
+	top: 0;
+	inset-inline-start: 0;
+	color: var(--alg-wc-st-accent);
+	font: 20px/1 dashicons;
+}
+
+@media screen and (max-width: 1200px) {
+
+	.alg-wc-st.has-pro-box {
+		display: block;
+		max-width: 1000px;
+	}
+
+	.alg-wc-st-pro-box {
+		position: static;
+	}
+}
+
+@media screen and (max-width: 782px) {
+
+	.alg-wc-st-header {
+		padding: 12px 10px;
+	}
+
+	.alg-wc-st-header__links {
+		box-sizing: border-box;
+		flex-basis: 100%;
+		padding-inline-start: 54px;
+	}
+
+	/* One line to swipe. */
+	.alg-wc-st-header__tabs {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+	}
+
+	.alg-wc-st-card > h2 {
+		padding: 14px 16px;
+	}
+
+	.alg-wc-st-card > h2 + div {
+		padding: 0 16px 14px;
+	}
+
+	/* The table must not get wider than its card. */
+	.alg-wc-st-card .form-table,
+	.alg-wc-st-card .form-table tbody,
+	.alg-wc-st-card .form-table tr {
+		display: block;
+	}
+
+	.woocommerce .alg-wc-st-card .form-table th {
+		width: auto;
+		padding: 14px 16px 4px;
+	}
+
+	.woocommerce .alg-wc-st-card .form-table td {
+		box-sizing: border-box;
+		padding: 4px 16px 14px;
+	}
+
+	.alg-wc-st-pro-box > h2 {
+		padding: 0;
+	}
+}

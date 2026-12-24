@@ -2,16 +2,18 @@
 Contributors: wpcodefactory, anbinder, karzin, omardabbas
 Tags: woocommerce, stock, woo commerce
 Requires at least: 4.4
-Tested up to: 7.1
-Stable tag: 1.9.1
+Tested up to: 7.2
+Stable tag: 2.0.0
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
-Automatic product stock increase/decrease actions for WooCommerce.
+Choose when WooCommerce decreases and restores product stock: by order status, on payment, or as soon as an order is placed.
 
 == Description ==
 
 **Stock Triggers for WooCommerce** plugin lets you control which actions automatically decrease or increase your product stock.
+
+For example, sell unique items and take them off sale as soon as an order is placed, or decrease stock only when an order is completed.
 
 ### &#9989; Stock Triggers ###
 
@@ -24,6 +26,10 @@ Automatic product stock increase/decrease actions for WooCommerce.
 * Order status: Refunded
 * Payment complete
 * Checkout order processed
+* Checkout order processed (block checkout)
+* Checkout update order meta
+
+You can also limit stock changes to orders with **selected products** or **product categories**.
 
 In addition, there are a number of **admin** options, like running decrease or increase actions manually via the **"Bulk actions"** dropdown in admin orders list, or setting stock actions to be performed on **new order by admin**.
 
@@ -46,7 +52,46 @@ In addition, there are a number of **admin** options, like running decrease or i
 2. Activate the plugin through the "Plugins" menu in WordPress.
 3. Start by visiting plugin settings at "WPFactory > Stock Triggers".
 
+== Frequently Asked Questions ==
+
+= How do I decrease stock as soon as an order is placed? =
+
+In "WPFactory > Stock Triggers", enable the "Decrease Stock" section and select "Checkout order processed". If your checkout page uses blocks, select "Checkout order processed (block checkout)" as well.
+
+= Why does the "Pending payment" trigger not run for new orders? =
+
+WooCommerce runs status triggers when a status changes. A new order from the classic checkout starts as "Pending payment", so there is no change. Use "Checkout order processed" instead.
+
+= How do I restore stock when a payment fails? =
+
+Enable the "Increase Stock" section and add "Order status: Failed" to its triggers.
+
+= Can stock be decreased or restored twice for the same order? =
+
+No. Stock is decreased once, on the first trigger that runs. Only stock that was decreased before can be restored.
+
+= Can I decrease stock for some products only? =
+
+Yes, with the "Require products" and "Require product categories" options. All products in the order must match, and "Remove standard triggers" must be enabled.
+
 == Changelog ==
+
+= 2.0.0 - 24/12/2026 =
+* Fix - Stock is no longer lost when a customer retries a payment and the order is cancelled later.
+* Fix - Customers can buy the last unit after a declined payment or after coming back from a bank page.
+* Fix - "Checkout update order meta" trigger no longer counts the units twice.
+* Fix - "Require products" and "Require product categories" work with the standard triggers. Shops that already use them are asked first.
+* Fix - Admin new order: "Decrease" is restored when the order is cancelled, and "Maybe decrease" includes every added product.
+* New - "Checkout order processed (block checkout)" trigger.
+* Improved - Cleaner settings page: a card for each section, switches, and a Save button that stays in view.
+* Improved - New bar at the top of the settings page: logo, version, Documentation and Support links, and the sections as tabs.
+* Improved - The bulk action message tells how many orders needed no change.
+* Improved - Help texts for the triggers, and more texts can be translated.
+* Dev - Compatibility with the block checkout declared.
+* Dev - "Order status: Failed" added to the default "Increase Stock" triggers for WooCommerce 11.0 or newer.
+* Dev - Debug log includes custom triggers.
+* WC tested up to: 11.4.
+* Tested up to: 7.2.
 
 = 1.9.1 - 21/11/2026 =
 * WC tested up to: 11.3.
@@ -204,6 +249,9 @@ In addition, there are a number of **admin** options, like running decrease or i
 * Initial Release.
 
 == Upgrade Notice ==
+
+= 2.0.0 =
+Correct stock after payment retries, and a trigger for the block checkout. Your settings are kept.
 
 = 1.0.0 =
 This is the first release of the plugin.

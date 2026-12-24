@@ -2,7 +2,7 @@
 /**
  * Stock Triggers for WooCommerce - Main Class
  *
- * @version 1.9.0
+ * @version 2.0.0
  * @since   1.0.0
  *
  * @author WPFactory
@@ -17,7 +17,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers' ) ) :
 	/**
 	 * Main Alg_WC_Stock_Triggers Class.
 	 *
-	 * @version 1.9.0
+	 * @version 2.0.0
 	 * @since   1.0.0
 	 */
 	final class Alg_WC_Stock_Triggers {
@@ -110,7 +110,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers' ) ) :
 		/**
 		 * WC declare compatibility.
 		 *
-		 * @version 1.7.0
+		 * @version 2.0.0
 		 * @since   1.7.0
 		 *
 		 * @see https://developer.woocommerce.com/docs/features/high-performance-order-storage/recipe-book/
@@ -123,11 +123,13 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers' ) ) :
 					array( ALG_WC_STOCK_TRIGGERS_FILE )
 				);
 				foreach ( $files as $file ) {
-					\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
-						'custom_order_tables',
-						$file,
-						true
-					);
+					foreach ( array( 'custom_order_tables', 'cart_checkout_blocks' ) as $feature ) {
+						\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
+							$feature,
+							$file,
+							true
+						);
+					}
 				}
 			}
 		}
@@ -146,7 +148,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers' ) ) :
 		/**
 		 * Admin.
 		 *
-		 * @version 1.8.1
+		 * @version 2.0.0
 		 * @since   1.0.0
 		 */
 		public function admin() {
@@ -173,6 +175,15 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers' ) ) :
 				'woocommerce_get_settings_pages',
 				array( $this, 'add_woocommerce_settings_tab' )
 			);
+
+			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_style' ) );
+
+			// "Require products" mode.
+			if ( '' === get_option( 'alg_wc_stock_triggers_require_mode', '' ) ) {
+				add_action( 'admin_init', array( $this, 'maybe_set_require_mode' ) );
+			}
+			add_action( 'admin_post_alg_wc_stock_triggers_require_mode', array( $this, 'handle_require_mode' ) );
+			add_action( 'admin_notices', array( $this, 'require_mode_notice' ) );
 
 			// Version update.
 			if ( get_option( 'alg_wc_stock_triggers_version', '' ) !== $this->version ) {
@@ -266,6 +277,88 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers' ) ) :
 		public function add_woocommerce_settings_tab( $settings ) {
 			$settings[] = require_once plugin_dir_path( __FILE__ ) . 'settings/class-alg-wc-stock-triggers-settings.php';
 			return $settings;
+		}
+
+		/**
+		 * Enqueue the style of the plugin's settings tab.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 */
+		public function enqueue_admin_style() {
+			$page = ( isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$tab  = ( isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			if ( 'wc-settings' !== $page || 'alg_wc_stock_triggers' !== $tab ) {
+				return;
+			}
+			$file = 'assets/css/alg-wc-stock-triggers-admin.css';
+			wp_enqueue_style(
+				'alg-wc-stock-triggers-admin',
+				$this->plugin_url() . '/' . $file,
+				array( 'woocommerce_admin_styles' ),
+				$this->version . '.' . filemtime( plugin_dir_path( ALG_WC_STOCK_TRIGGERS_FILE ) . $file ) // Caches must not serve an older file.
+			);
+		}
+
+		/**
+		 * Maybe set require mode.
+		 *
+		 * Before v2.0.0, the "Require products" and "Require product categories" options had no effect on WooCommerce's standard triggers. Shops that have them set keep that behavior until they choose; all other shops start with the fixed one.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 */
+		public function maybe_set_require_mode() {
+			if ( ! $this->core->is_requirement_bypassed() ) {
+				update_option( 'alg_wc_stock_triggers_require_mode', 'strict' );
+			}
+		}
+
+		/**
+		 * Handle require mode.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 */
+		public function handle_require_mode() {
+			check_admin_referer( 'alg_wc_stock_triggers_require_mode' );
+			if ( ! current_user_can( 'manage_woocommerce' ) ) {
+				wp_die( esc_html__( 'You are not allowed to do this.', 'stock-triggers-for-woocommerce' ) );
+			}
+			$mode = ( isset( $_GET['mode'] ) ? sanitize_key( wp_unslash( $_GET['mode'] ) ) : '' );
+			if ( in_array( $mode, array( 'strict', 'legacy' ), true ) ) {
+				update_option( 'alg_wc_stock_triggers_require_mode', $mode );
+			}
+			wp_safe_redirect( admin_url( 'admin.php?page=wc-settings&tab=alg_wc_stock_triggers' ) );
+			exit;
+		}
+
+		/**
+		 * Require mode notice, on the plugin's settings page only.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 */
+		public function require_mode_notice() {
+			if (
+				! isset( $_GET['tab'] ) || 'alg_wc_stock_triggers' !== $_GET['tab'] || // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				'' !== get_option( 'alg_wc_stock_triggers_require_mode', '' ) ||
+				! current_user_can( 'manage_woocommerce' ) ||
+				! $this->core->is_requirement_bypassed()
+			) {
+				return;
+			}
+			$url = wp_nonce_url( admin_url( 'admin-post.php?action=alg_wc_stock_triggers_require_mode' ), 'alg_wc_stock_triggers_require_mode' );
+			echo '<div class="notice notice-warning"><p>' .
+				esc_html__( 'Your required products or categories are not applied to all orders. WooCommerce also changes the stock itself on its standard triggers, so orders that do not match are changed too.', 'stock-triggers-for-woocommerce' ) .
+			'</p><p>' .
+				'<a class="button button-primary" href="' . esc_url( add_query_arg( 'mode', 'strict', $url ) ) . '">' .
+					esc_html__( 'Apply to all orders', 'stock-triggers-for-woocommerce' ) .
+				'</a> ' .
+				'<a class="button" href="' . esc_url( add_query_arg( 'mode', 'legacy', $url ) ) . '">' .
+					esc_html__( 'Keep as is', 'stock-triggers-for-woocommerce' ) .
+				'</a>' .
+			'</p></div>';
 		}
 
 		/**

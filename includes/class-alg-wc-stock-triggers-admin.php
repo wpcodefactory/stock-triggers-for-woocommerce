@@ -2,7 +2,7 @@
 /**
  * Stock Triggers for WooCommerce - Admin Class
  *
- * @version 1.9.0
+ * @version 2.0.0
  * @since   1.6.0
  *
  * @author WPFactory
@@ -17,7 +17,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Admin' ) ) :
 	/**
 	 * Alg_WC_Stock_Triggers_Admin class.
 	 *
-	 * @version 1.9.0
+	 * @version 2.0.0
 	 * @since   1.6.0
 	 */
 	class Alg_WC_Stock_Triggers_Admin {
@@ -81,7 +81,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Admin' ) ) :
 		/**
 		 * Debug.
 		 *
-		 * @version 1.6.0
+		 * @version 2.0.0
 		 * @since   1.2.0
 		 *
 		 * @param WC_Order $order Order object.
@@ -89,7 +89,11 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Admin' ) ) :
 		public function debug( $order ) {
 			// Doing filters.
 			$doing_filters = array();
-			foreach ( alg_wc_stock_triggers()->core->triggers as $trigger => $trigger_title ) {
+			$triggers      = array_keys( alg_wc_stock_triggers()->core->triggers );
+			foreach ( array_keys( alg_wc_stock_triggers()->core->sections ) as $section_id ) {
+				$triggers = array_merge( $triggers, apply_filters( 'alg_wc_stock_triggers_section_triggers', array(), $section_id ) );
+			}
+			foreach ( array_unique( array_filter( $triggers ) ) as $trigger ) {
 				if ( doing_filter( $trigger ) ) {
 					$doing_filters[] = $trigger;
 				}
@@ -224,7 +228,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Admin' ) ) :
 		/**
 		 * AJAX order items added.
 		 *
-		 * @version 1.7.1
+		 * @version 2.0.0
 		 * @since   1.1.1
 		 *
 		 * @param array    $added_items The added items.
@@ -246,12 +250,44 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Admin' ) ) :
 			}
 
 			$func( $order->get_id() );
+
+			if ( in_array( $this->on_ajax_order, array( 'reduce', 'maybe_reduce' ), true ) ) {
+				$this->complete_ajax_order_decrease( $order->get_id() );
+			}
+		}
+
+		/**
+		 * Complete AJAX order decrease.
+		 *
+		 * Decreases the products that were added after the first one, and marks the order, so its stock is restored when the order is cancelled.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @param int $order_id Order ID.
+		 */
+		public function complete_ajax_order_decrease( $order_id ) {
+			// Products with already decreased stock are skipped by WooCommerce.
+			if ( 'maybe_reduce' === $this->on_ajax_order ) {
+				wc_reduce_stock_levels( $order_id );
+			}
+
+			$order = wc_get_order( $order_id );
+			if ( ! $order || $order->get_data_store()->get_stock_reduced( $order_id ) ) {
+				return;
+			}
+			foreach ( $order->get_items() as $item ) {
+				if ( $item->get_meta( '_reduced_stock', true ) ) {
+					$order->get_data_store()->set_stock_reduced( $order_id, true );
+					return;
+				}
+			}
 		}
 
 		/**
 		 * Bulk actions notice.
 		 *
-		 * @version 1.8.0
+		 * @version 2.0.0
 		 * @since   1.5.3
 		 */
 		public function bulk_actions_notice() {
@@ -261,6 +297,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Admin' ) ) :
 			) {
 				$count  = wc_clean( wp_unslash( $_REQUEST['alg_wc_stock_triggers_count'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Recommended
 				$action = wc_clean( wp_unslash( $_REQUEST['alg_wc_stock_triggers_action'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Recommended
+				$same   = ( isset( $_REQUEST['alg_wc_stock_triggers_same'] ) ? absint( $_REQUEST['alg_wc_stock_triggers_same'] ) : 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 				$action = (
 					'alg_wc_stock_triggers_decrease' === $action ?
 					__( 'stock decrease', 'stock-triggers-for-woocommerce' ) :
@@ -269,9 +306,18 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Admin' ) ) :
 				echo '<div class="notice notice-success is-dismissible"><p>' .
 					sprintf(
 						/* Translators: %1$d: Order count, %2$s: Action name. */
-						esc_html__( '%1$d orders processed (%2$s).', 'stock-triggers-for-woocommerce' ),
+						esc_html( _n( '%1$d order processed (%2$s).', '%1$d orders processed (%2$s).', (int) $count, 'stock-triggers-for-woocommerce' ) ),
 						(int) $count,
 						esc_html( $action )
+					) .
+					(
+						$same ?
+						' ' . sprintf(
+							/* Translators: %d: Order count. */
+							esc_html( _n( '%d of them needed no change.', '%d of them needed no change.', $same, 'stock-triggers-for-woocommerce' ) ),
+							(int) $same
+						) :
+						''
 					) .
 				'</p></div>';
 			}
@@ -280,7 +326,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Admin' ) ) :
 		/**
 		 * Handle bulk actions.
 		 *
-		 * @version 1.5.3
+		 * @version 2.0.0
 		 * @since   1.5.3
 		 *
 		 * @param string $redirect_url The redirect URL.
@@ -289,18 +335,21 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Admin' ) ) :
 		 */
 		public function handle_bulk_actions( $redirect_url, $action, $post_ids ) {
 			if ( in_array( $action, array( 'alg_wc_stock_triggers_decrease', 'alg_wc_stock_triggers_increase' ), true ) ) {
-				array_map(
-					(
-						'alg_wc_stock_triggers_decrease' === $action ?
-						'wc_maybe_reduce_stock_levels' :
-						'wc_maybe_increase_stock_levels'
-					),
-					$post_ids
-				);
+				$do_decrease = ( 'alg_wc_stock_triggers_decrease' === $action );
+				$func        = ( $do_decrease ? 'wc_maybe_reduce_stock_levels' : 'wc_maybe_increase_stock_levels' );
+				$same        = 0;
+				foreach ( $post_ids as $order_id ) {
+					$order = wc_get_order( $order_id );
+					if ( $order && (bool) $order->get_data_store()->get_stock_reduced( $order_id ) === $do_decrease ) {
+						++$same;
+					}
+					$func( $order_id );
+				}
 				$redirect_url = add_query_arg(
 					array(
 						'alg_wc_stock_triggers_count'  => count( $post_ids ),
 						'alg_wc_stock_triggers_action' => $action,
+						'alg_wc_stock_triggers_same'   => $same,
 					),
 					$redirect_url
 				);

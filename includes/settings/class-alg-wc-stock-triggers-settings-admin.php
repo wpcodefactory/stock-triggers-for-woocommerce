@@ -2,7 +2,7 @@
 /**
  * Stock Triggers for WooCommerce - Admin Section Settings
  *
- * @version 1.9.0
+ * @version 2.0.0
  * @since   1.6.1
  *
  * @author WPFactory
@@ -17,7 +17,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Settings_Admin' ) ) :
 	/**
 	 * Alg_WC_Stock_Triggers_Settings_Admin class.
 	 *
-	 * @version 1.9.0
+	 * @version 2.0.0
 	 * @since   1.6.1
 	 */
 	class Alg_WC_Stock_Triggers_Settings_Admin extends Alg_WC_Stock_Triggers_Settings_Section {
@@ -37,7 +37,7 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Settings_Admin' ) ) :
 		/**
 		 * Get settings.
 		 *
-		 * @version 1.9.0
+		 * @version 2.0.0
 		 * @since   1.6.1
 		 *
 		 * @todo (desc) `alg_wc_stock_triggers_shop_order_bulk_actions`.
@@ -69,7 +69,11 @@ if ( ! class_exists( 'Alg_WC_Stock_Triggers_Settings_Admin' ) ) :
 						'desc_tip' => __( 'Order status(es)', 'stock-triggers-for-woocommerce' ),
 						'desc'     => apply_filters(
 							'alg_wc_stock_triggers_settings',
-							'If you need <strong>custom order statuses</strong> to be added to the list, please get <a href="https://wpfactory.com/item/stock-triggers-for-woocommerce/" target="_blank">Stock Triggers for WooCommerce Pro</a> plugin version.'
+							sprintf(
+								/* Translators: %s: Plugin link. */
+								__( 'If you need <strong>custom order statuses</strong> to be added to the list, please get %s plugin version.', 'stock-triggers-for-woocommerce' ),
+								'<a href="https://wpfactory.com/item/stock-triggers-for-woocommerce/" target="_blank">Stock Triggers for WooCommerce Pro</a>'
+							)
 						),
 						'id'       => 'alg_wc_stock_triggers_adjust_line_item_product_stock_statuses',
 						'default'  => array( 'processing', 'completed', 'on-hold' ),
